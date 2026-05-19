@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>あなたの脳の特性チェック</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #fce4ec 0%, #e8eaf6 50%, #e0f7fa 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      padding: 20px;
+    }
+    #app { width: 100%; max-width: 480px; }
+    .card {
+      background: rgba(255,255,255,0.93);
+      border-radius: 24px; padding: 36px 28px;
+      box-shadow: 0 8px 40px rgba(100,100,200,0.13);
+      text-align: center;
+    }
+    .hidden { display: none; }
+    h1 { font-size: 26px; font-weight: 800; color: #3d2c8d; line-height: 1.4; margin-bottom: 14px; }
+    .subtitle { font-size: 14px; color: #555; line-height: 1.8; margin-bottom: 10px; }
+    .note { font-size: 11px; color: #bbb; margin-bottom: 24px; }
+    .btn-start {
+      background: linear-gradient(135deg, #7c4dff, #e040fb);
+      color: #fff; border: none; border-radius: 50px;
+      padding: 14px 40px; font-size: 16px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 20px rgba(124,77,255,0.3); margin-top: 16px;
+    }
+    .progress-wrap { margin-bottom: 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .progress-bar { width: 100%; height: 8px; background: #eee; border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg,#7c4dff,#e040fb); border-radius: 4px; transition: width 0.4s ease; }
+    .progress-text { font-size: 12px; color: #999; }
+    .q-emoji { font-size: 48px; margin-bottom: 16px; }
+    .q-text { font-size: 16px; font-weight: 600; color: #333; line-height: 1.7; margin-bottom: 24px; }
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .opt-btn {
+      border: 2px solid #e0d7ff; border-radius: 12px;
+      padding: 13px 6px; font-size: 13px; font-weight: 600;
+      color: #5c35c9; background: #fff; cursor: pointer; transition: all 0.15s;
+    }
+    .opt-btn:hover { background: #f5f0ff; }
+    .opt-btn.selected { background: #ede7ff; border-color: #7c4dff; color: #3d2c8d; }
+    .btn-back { background: none; border: none; color: #bbb; font-size: 13px; cursor: pointer; padding: 6px 12px; }
+    .type-badge { display: inline-block; border-radius: 50px; padding: 10px 24px; font-weight: 800; font-size: 17px; margin-bottom: 14px; }
+    .result-summary { font-size: 14px; color: #555; margin-bottom: 20px; line-height: 1.7; }
+    .score-section { text-align: left; margin-bottom: 20px; background: #fafafa; border-radius: 12px; padding: 14px 16px; }
+    .score-row { margin-bottom: 10px; }
+    .score-label { display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-bottom: 4px; }
+    .score-bar-bg { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; }
+    .score-bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+    .section { text-align: left; margin-bottom: 18px; }
+    .section-title { font-size: 13px; font-weight: 700; color: #7c4dff; margin-bottom: 8px; }
+    .item { font-size: 13px; color: #444; line-height: 1.7; margin-bottom: 4px; }
+    .tip-item { font-size: 13px; color: #444; line-height: 1.7; background: #f9f7ff; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; }
+    .message-box { border-radius: 14px; padding: 14px 18px; font-weight: 700; font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const questions = [
+  { id: 0, text: "やろうと思っていたことを、ついつい後回しにしてしまう", emoji: "⏰", category: "planning" },
+  { id: 1, text: "話している途中で、突然別のことが頭に浮かんで話題が変わる", emoji: "💬", category: "attention" },
+  { id: 2, text: "興味のあることには何時間でも集中できるが、興味のないことはすぐ飽きる", emoji: "🔥", category: "attention" },
+  { id: 3, text: "財布・鍵・スマホなど、よく物をなくす or どこに置いたか忘れる", emoji: "🔑", category: "planning" },
+  { id: 4, text: "締め切りや予定の直前にならないと動けないことが多い", emoji: "📅", category: "planning" },
+  { id: 5, text: "人の話を聞いているとき、途中で頭が別のことを考え始める", emoji: "🌀", category: "attention" },
+  { id: 6, text: "衝動的に買い物をしたり、感情的な発言をして後悔することがある", emoji: "⚡", category: "impulsive" },
+  { id: 7, text: "部屋・デスクが散らかりがちで、整理整頓が苦手", emoji: "🗂️", category: "planning" },
+  { id: 8, text: "同時に複数のことをやろうとして、どれも中途半端になる", emoji: "🎪", category: "attention" },
+  { id: 9, text: "感情の波が激しく、小さなことで落ち込んだり、テンションが上がったりする", emoji: "🎢", category: "impulsive" },
+];
+
+const options = [
+  { label: "ほぼない", value: 0 },
+  { label: "たまにある", value: 1 },
+  { label: "よくある", value: 2 },
+  { label: "かなり当てはまる", value: 3 },
+];
+
+const types = {
+  low: {
+    name: "バランス型　🌿", color: "#2e7d32", bg: "#f1f8e9",
+    summary: "全体的にバランスよく自己管理できているタイプです。",
+    strengths: ["物事を落ち着いて進められる", "計画を立てて実行する力がある", "感情のコントロールが得意"],
+    cautions: ["自分にも他人にも少し完璧主義になりすぎないよう意識して", "ストレスをため込む前に早めに発散を"],
+    tips: ["週に一度、「何もしない時間」を意識的に作ってみましょう", "得意な管理術を身近な人にシェアしてみると喜ばれます", "たまには計画を崩して即興で楽しむことも大切です"],
+    message: "あなたの丁寧さと安定感は、周りの人の支えになっています 🌱",
+  },
+  planning: {
+    name: "マイペース自由人型　🗺️", color: "#1565c0", bg: "#e3f2fd",
+    summary: "計画・管理が少し苦手だけど、柔軟でアイデア豊かなタイプです。",
+    strengths: ["決まりにとらわれない自由な発想力", "マルチタスクへの挑戦意欲が高い", "締め切り直前の集中力がすごい"],
+    cautions: ["物の定位置を決めておくと「あれどこ？」が減ります", "To-doリストは3つまでに絞ると動きやすくなります"],
+    tips: ["「とりあえずやる場所」を1か所だけ決めてみましょう（カバン・机の上など）", "タスクは細かく分解して、最初の1分だけやってみることから始めると◎", "スマホのリマインダーを活用して、記憶に頼らない仕組みを作りましょう"],
+    message: "あなたの柔軟さは才能です。少しの仕組みで、さらに輝けます ✨",
+  },
+  attention: {
+    name: "エネルギー全開アイデア人型　🚀", color: "#6a1b9a", bg: "#f3e5f5",
+    summary: "好きなことへの集中力は誰にも負けない、情熱家タイプです。",
+    strengths: ["好奇心旺盛で学ぶのが好き", "好きなことへの集中力・没頭力が抜群", "新しいアイデアが次々浮かぶクリエイティブさ"],
+    cautions: ["興味のない作業は「5分だけ」と決めてタイマーをかけてみて", "話すときは「結論から先に」を意識すると伝わりやすくなります"],
+    tips: ["「集中タイム」と「休憩タイム」をセットで決めるポモドーロ法が合っています", "メモをいつでも取れる環境を作って、浮かんだアイデアを逃さないようにしましょう", "人の話を聞くとき「うなずきながら聞く」を意識すると集中しやすくなります"],
+    message: "あなたの情熱とアイデアは、世界を面白くする力があります 🌈",
+  },
+  impulsive: {
+    name: "感情豊かな直感人型　🎭", color: "#c62828", bg: "#ffebee",
+    summary: "感情が豊かで直感的に動けるエネルギッシュなタイプです。",
+    strengths: ["感情が豊かで人の気持ちに敏感", "直感や行動力で道を切り開ける", "本音で話せる魅力がある"],
+    cautions: ["感情が動いたとき、返信や発言は「3秒待つ」習慣をつけてみて", "衝動買いは「24時間後にまだ欲しければ買う」ルールがおすすめ"],
+    tips: ["気持ちが高ぶったときは、まず深呼吸を3回してみましょう", "日記や独り言で感情を「言語化」する習慣をつけると落ち着きやすくなります", "信頼できる人に「ちょっと聞いてほしいんだけど」と話せる環境を作っておきましょう"],
+    message: "あなたの豊かな感情は、人を動かす力になります。大切にしてください 💖",
+  },
+};
+
+let state = { step: "intro", answers: {}, current: 0 };
+
+function diagnose() {
+  const max = { planning: 12, attention: 12, impulsive: 6 };
+  const scores = { planning: 0, attention: 0, impulsive: 0 };
+  questions.forEach(q => { scores[q.category] += state.answers[q.id] ?? 0; });
+  const total = scores.planning + scores.attention + scores.impulsive;
+  const dominant = Object.entries(scores).sort((a, b) => b[1]/max[b[0]] - a[1]/max[a[0]])[0][0];
+  const type = total <= 8 ? types.low : types[dominant];
+  return { type, scores, total, max };
+}
+
+function render() {
+  const app = document.getElementById("app");
+
+  if (state.step === "intro") {
+    app.innerHTML = `
+      <div class="card">
+        <div style="font-size:64px;margin-bottom:16px">🧠</div>
+        <h1>あなたの脳の<br>特性チェック</h1>
+        <p class="subtitle">10問の質問に答えるだけ。<br>あなたの「脳のクセ」を分析して、<br>生活をもっとラクにするアドバイスをします。</p>
+        <p class="note">※医療診断ではありません。自己理解のためのツールです。</p>
+        <button class="btn-start" onclick="startQuiz()">診断スタート →</button>
+      </div>`;
+  }
+
+  else if (state.step === "quiz") {
+    const q = questions[state.current];
+    const progress = (state.current / questions.length) * 100;
+    const sel = state.answers[q.id];
+    app.innerHTML = `
+      <div class="card">
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+          <span class="progress-text">${state.current + 1} / ${questions.length}</span>
+        </div>
+        <div class="q-emoji">${q.emoji}</div>
+        <p class="q-text">${q.text}</p>
+        <div class="options-grid">
+          ${options.map(o => `
+            <button class="opt-btn ${sel === o.value ? 'selected' : ''}" onclick="answer(${o.value})">
+              ${sel === o.value ? '✓ ' : ''}${o.label}
+            </button>`).join('')}
+        </div>
+        <button class="btn-back" onclick="goBack()">← 戻る</button>
+      </div>`;
+  }
+
+  else if (state.step === "result") {
+    const { type, scores, max } = diagnose();
+    const scoreBars = [
+      ["計画・管理", scores.planning, max.planning, "#5c6bc0"],
+      ["注意・集中", scores.attention, max.attention, "#ab47bc"],
+      ["衝動・感情", scores.impulsive, max.impulsive, "#ef5350"],
+    ].map(([label, score, maxScore, color]) => `
+      <div class="score-row">
+        <div class="score-label"><span>${label}</span><span>${score}/${maxScore}</span></div>
+        <div class="score-bar-bg">
+          <div class="score-bar-fill" style="width:${(score/maxScore)*100}%;background:${color}"></div>
+        </div>
+      </div>`).join('');
+
+    app.innerHTML = `
+      <div class="card">
+        <div style="font-size:13px;color:#aaa;margin-bottom:8px">診断結果</div>
+        <div class="type-badge" style="background:${type.bg};color:${type.color}">${type.name}</div>
+        <p class="result-summary">${type.summary}</p>
+        <div class="score-section">${scoreBars}</div>
+        <div class="section">
+          <div class="section-title">✨ あなたの強み</div>
+          ${type.strengths.map(s => `<div class="item">・${s}</div>`).join('')}
+        </div>
+        <div class="section">
+          <div class="section-title">⚠️ ちょっと気をつけて</div>
+          ${type.cautions.map(s => `<div class="item">・${s}</div>`).join('')}
+        </div>
+        <div class="section">
+          <div class="section-title">💡 日常のアドバイス</div>
+          ${type.tips.map((s, i) => `<div class="tip-item">${i+1}. ${s}</div>`).join('')}
+        </div>
+        <div class="message-box" style="background:${type.bg};color:${type.color}">${type.message}</div>
+        <button class="btn-start" onclick="reset()">もう一度診断する</button>
+      </div>`;
+  }
+}
+
+function startQuiz() { state.step = "quiz"; state.current = 0; render(); }
+function answer(value) {
+  state.answers[questions[state.current].id] = value;
+  if (state.current < questions.length - 1) { state.current++; render(); }
+  else { state.step = "result"; render(); }
+}
+function goBack() {
+  if (state.current === 0) { state.step = "intro"; render(); }
+  else { state.current--; render(); }
+}
+function reset() { state = { step: "intro", answers: {}, current: 0 }; render(); }
+
+render();
+</script>
+</body>
+</html>
